@@ -220,6 +220,7 @@ export default function App() {
 
   useEffect(() => {
     refresh().catch((error) => notify(error.message, "error")).finally(() => setLoading(false));
+    if (!SOCKET_URL) return;
     const socket = io(SOCKET_URL, { reconnectionAttempts: 6, timeout: 5000 });
     socket.on("traffic:update", ({ intersections: latest }) => { setIntersections(latest); });
     socket.on("dashboard:update", (summary) => setDashboard((current) => ({ ...current, ...summary })));
