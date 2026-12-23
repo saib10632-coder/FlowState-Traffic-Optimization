@@ -1,5 +1,4 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import { io } from "socket.io-client";
 import {
   Activity, ArrowDown, ArrowRight, ArrowUpRight, Ambulance, CarFront,
   Check, Clock3, GitBranch, ListFilter, MapPin, Menu,
@@ -7,7 +6,7 @@ import {
 } from "lucide-react";
 import Sidebar from "./components/Sidebar.jsx";
 import TrafficMap from "./components/TrafficMap.jsx";
-import { api, compactNumber, formatDate, formatTime, SOCKET_URL } from "./services/api.js";
+import { api, compactNumber, formatDate, formatTime } from "./services/api.js";
 
 const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage.jsx"));
 const pageMeta = {
@@ -220,15 +219,6 @@ export default function App() {
 
   useEffect(() => {
     refresh().catch((error) => notify(error.message, "error")).finally(() => setLoading(false));
-    if (!SOCKET_URL) return;
-    const socket = io(SOCKET_URL, { reconnectionAttempts: 6, timeout: 5000 });
-    socket.on("traffic:update", ({ intersections: latest }) => { setIntersections(latest); });
-    socket.on("dashboard:update", (summary) => setDashboard((current) => ({ ...current, ...summary })));
-    socket.on("signals:update", (update) => { if (update.signals) setSignals((current) => [...current.filter((signal) => signal.intersectionCode !== update.intersectionCode), ...update.signals]); });
-    socket.on("vehicles:update", ({ vehicle }) => setVehicles((current) => [vehicle, ...current.filter((item) => item._id !== vehicle._id)]));
-    socket.on("system:status", ({ message }) => notify(message));
-    socket.on("connect_error", () => notify("Live traffic stream disconnected; reconnecting…", "error"));
-    return () => socket.disconnect();
   }, [refresh, notify]);
 
   const request = useCallback(async (path, body = {}, method = "POST") => {
